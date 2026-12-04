@@ -1,0 +1,12 @@
+pandas
+numpy
+scikit-learn
+openpyxl
+matplotlib
+seaborn
+xgboost
+lightgbm
+joblib
+scipy
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
