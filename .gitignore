@@ -15,9 +15,6 @@ outputs/models/*.joblib
 # Logs
 *.log
 
-# Jupyter
-.ipynb_checkpoints/
-
 # OS / editor
 .DS_Store
 Thumbs.db
