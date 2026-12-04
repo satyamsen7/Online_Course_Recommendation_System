@@ -70,6 +70,10 @@ Anuj_project/
 │   ├── index.html
 │   ├── css/styles.css
 │   └── js/app.js
+├── notebooks/                        # interactive, already-executed companions to src/
+│   ├── 01_eda.ipynb
+│   ├── 02_model_training.ipynb
+│   └── 03_recommenders.ipynb
 ├── main.py                          # pipeline entry point (--eda/--train/--recommend/--all)
 ├── app.py                           # FastAPI service, run with `python app.py`
 ├── requirements.txt
@@ -286,13 +290,20 @@ All three ID-based tabs have a "try random" button (backed by
 `/api/courses/sample` / `/api/users/sample`) so you don't need to look up
 IDs manually.
 
-## 10. Outputs reference
+## 10. Notebooks (`notebooks/`)
+
+Interactive, already-executed companions to the `src/` pipeline — see
+[notebooks/README.md](notebooks/README.md) for details. Covers the same EDA,
+model comparison, and recommender demos as the scripts, with markdown
+commentary and inline charts.
+
+## 11. Outputs reference
 
 - `outputs/plots/` — `rating_distribution.png`, `correlation_heatmap.png`, `rating_by_difficulty.png`, `enrollment_vs_price.png`
 - `outputs/metrics/` — `summary_stats.csv`, `model_comparison.csv`, `best_model.json`
 - `outputs/models/` — `best_rating_model.joblib`, `scaler.joblib`, `label_encoders.joblib`, `feature_cols.joblib`, `content_model.joblib`, `cf_model.joblib`, `hybrid_model.joblib`
 
-## 11. Possible next steps
+## 12. Possible next steps
 
 - Persist all 5 trained models individually (not just the winner) if you
   want to load/compare any of them later rather than just the champion.
