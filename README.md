@@ -66,9 +66,14 @@ Anuj_project/
 │   ├── plots/                       # EDA charts (PNG)
 │   ├── metrics/                     # summary stats, model comparison, best model info
 │   └── models/                      # trained models + recommenders (joblib)
+├── frontend/                        # vanilla HTML/CSS/JS UI, served by app.py at /app
+│   ├── index.html
+│   ├── css/styles.css
+│   └── js/app.js
 ├── main.py                          # pipeline entry point (--eda/--train/--recommend/--all)
 ├── app.py                           # FastAPI service, run with `python app.py`
 ├── requirements.txt
+├── API.md                           # full API endpoint reference
 └── README.md
 ```
 
@@ -166,6 +171,12 @@ for why this "win" doesn't mean much here.
 - **`HybridRecommender`** — takes the user's most recent course as a seed,
   blends its content-similarity scores with the CF model's predicted scores
   (default 50/50 weight, configurable via `content_weight`).
+- **`ContentBasedRecommender.search_by_text(query, top_n, difficulty, max_price)`**
+  — free-text search: reuses the same TF-IDF space as `similar_courses`, but
+  transforms a user-typed description ("I want a beginner Python course")
+  into the same vector space and ranks the catalog against it, with optional
+  difficulty/price filters. Powers the frontend's "Describe It" tab and the
+  `/recommend/search` API endpoint.
 
 Saved to `outputs/models/content_model.joblib`, `cf_model.joblib`,
 `hybrid_model.joblib`.
@@ -212,15 +223,20 @@ This calls `uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)`
 internally, so `python app.py` is enough; it still auto-reloads on file
 changes just like running `uvicorn app:app --reload` would.
 
-Open **http://127.0.0.1:8000/docs** for interactive Swagger docs, or call
-the endpoints directly:
+Open **http://127.0.0.1:8000/app/** for the frontend UI, or
+**http://127.0.0.1:8000/docs** for interactive Swagger docs. Full endpoint
+reference: [API.md](API.md).
 
 | Endpoint | Description |
 |---|---|
 | `GET /` | HTML landing page with links |
+| `GET /health` | Health check, used by the frontend's status indicator |
+| `GET /recommend/search?query=...&top_n=10` | Free-text course search ("I want a beginner Python course") |
 | `GET /recommend/content/{course_id}?top_n=10` | Courses similar to `course_id` |
 | `GET /recommend/collaborative/{user_id}?top_n=10` | CF-based picks for `user_id` |
 | `GET /recommend/hybrid/{user_id}?top_n=10` | Hybrid (content + CF) picks for `user_id` |
+| `GET /api/models/comparison` | The 5-model comparison table, as JSON (feeds the dashboard chart) |
+| `GET /api/courses/sample` / `GET /api/users/sample` | Random IDs, used by the frontend's "try random" buttons |
 
 Example:
 
@@ -251,13 +267,32 @@ curl "http://127.0.0.1:8000/recommend/content/999999"
 # → 404 {"detail": "course_id 999999 not found"}
 ```
 
-## 9. Outputs reference
+## 9. Frontend (`frontend/`)
+
+A dark/light-themed vanilla HTML/CSS/JS dashboard, served by `app.py` at
+`/app` (same-origin, so no CORS setup is needed to use it):
+
+- **Dashboard** — live stats, a Chart.js bar chart of the 5-model RMSE
+  comparison (pulled from `/api/models/comparison`), and the dataset-signal
+  finding from §7.
+- **Describe It** — free-text search: type what you want in plain words
+  (or click a topic chip), optionally filter by difficulty/max price, and
+  get matching courses from `/recommend/search`.
+- **Content-Based** — look up courses similar to a given `course_id`.
+- **Collaborative** — latent-factor picks for a given `user_id`.
+- **Hybrid** — blended picks for a given `user_id`.
+
+All three ID-based tabs have a "try random" button (backed by
+`/api/courses/sample` / `/api/users/sample`) so you don't need to look up
+IDs manually.
+
+## 10. Outputs reference
 
 - `outputs/plots/` — `rating_distribution.png`, `correlation_heatmap.png`, `rating_by_difficulty.png`, `enrollment_vs_price.png`
 - `outputs/metrics/` — `summary_stats.csv`, `model_comparison.csv`, `best_model.json`
 - `outputs/models/` — `best_rating_model.joblib`, `scaler.joblib`, `label_encoders.joblib`, `feature_cols.joblib`, `content_model.joblib`, `cf_model.joblib`, `hybrid_model.joblib`
 
-## 10. Possible next steps
+## 11. Possible next steps
 
 - Persist all 5 trained models individually (not just the winner) if you
   want to load/compare any of them later rather than just the champion.

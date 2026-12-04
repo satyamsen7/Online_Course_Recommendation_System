@@ -31,6 +31,60 @@ curl http://127.0.0.1:8000/
 
 ---
 
+### `GET /recommend/search`
+
+Free-text course search: describe what you want in plain words (e.g. "I
+want a beginner-friendly Python course") and get back the best-matching
+courses, ranked by cosine similarity against the same TF-IDF space used for
+content-based recommendations. Optional difficulty and max-price filters.
+
+**Query parameters**
+
+| Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `query` | string | yes | — | Free-text description of what you're looking for |
+| `top_n` | int | no | 10 | How many recommendations to return |
+| `difficulty` | string | no | — | `Beginner` / `Intermediate` / `Advanced` |
+| `max_price` | float | no | — | Only return courses at or under this price |
+
+**Example request**
+
+```powershell
+curl -G "http://127.0.0.1:8000/recommend/search" \
+  --data-urlencode "query=I want a beginner-friendly course to learn Python programming" \
+  --data-urlencode "top_n=3"
+```
+
+**Example response (200 OK)**
+
+```json
+{
+  "query": "I want a beginner-friendly course to learn Python programming",
+  "recommendations": [
+    {
+      "course_id": 6829,
+      "course_name": "Python for Beginners",
+      "instructor": "Alexander Young",
+      "difficulty_level": "Beginner",
+      "course_price": 224.16,
+      "avg_rating": 4.14,
+      "match_score": 0.6021515294705575
+    }
+  ]
+}
+```
+
+**Error (400)** — empty query:
+
+```json
+{ "detail": "query must not be empty" }
+```
+
+No matches (e.g. a gibberish query, or filters too strict) return `200` with
+an empty `recommendations` list rather than an error.
+
+---
+
 ### `GET /recommend/content/{course_id}`
 
 Content-based recommendations: other courses most similar to `course_id`,

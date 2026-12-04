@@ -31,14 +31,14 @@ class ContentBasedRecommender:
             + self.profile["difficulty_level"] + " "
             + self.profile["certification_offered"]
         )
-        tfidf = TfidfVectorizer(stop_words="english")
-        text_matrix = tfidf.fit_transform(soup)
+        self.tfidf = TfidfVectorizer(stop_words="english")
+        self.text_matrix = self.tfidf.fit_transform(soup)
 
         numeric_cols = ["course_duration_hours", "course_price", "avg_feedback_score"]
         scaler = MinMaxScaler()
         numeric_matrix = scaler.fit_transform(self.profile[numeric_cols])
 
-        self.feature_matrix = np.hstack([text_matrix.toarray(), numeric_matrix])
+        self.feature_matrix = np.hstack([self.text_matrix.toarray(), numeric_matrix])
         self.similarity = cosine_similarity(self.feature_matrix)
         self.course_index = pd.Series(
             self.profile.index.values, index=self.profile["course_id"]
@@ -56,6 +56,39 @@ class ContentBasedRecommender:
             ["course_id", "course_name", "instructor", "difficulty_level", "avg_rating"]
         ].copy()
         result["similarity_score"] = [s[1] for s in scores]
+        return result.reset_index(drop=True)
+
+    def search_by_text(
+        self,
+        query: str,
+        top_n: int = 10,
+        difficulty: str | None = None,
+        max_price: float | None = None,
+    ) -> pd.DataFrame:
+        """Free-text course search: ranks the catalog by cosine similarity to
+        the query against the same TF-IDF space used for course-to-course
+        similarity, with optional difficulty/price filters."""
+        query = (query or "").strip()
+        if not query:
+            raise ValueError("query must not be empty")
+
+        query_vec = self.tfidf.transform([query])
+        scores = cosine_similarity(query_vec, self.text_matrix).ravel()
+
+        mask = pd.Series(True, index=self.profile.index)
+        if difficulty:
+            mask &= self.profile["difficulty_level"].str.lower() == difficulty.strip().lower()
+        if max_price is not None:
+            mask &= self.profile["course_price"] <= max_price
+
+        scores = np.where(mask.values, scores, -1.0)
+        order = np.argsort(scores)[::-1][:top_n]
+        order = [i for i in order if scores[i] > 0]
+
+        result = self.profile.iloc[order][
+            ["course_id", "course_name", "instructor", "difficulty_level", "course_price", "avg_rating"]
+        ].copy()
+        result["match_score"] = scores[order]
         return result.reset_index(drop=True)
 
 

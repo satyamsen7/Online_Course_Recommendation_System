@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CourseRec AI — Course Recommendation Engine</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="bg-orbs" aria-hidden="true">
+  <span class="orb orb-a"></span>
+  <span class="orb orb-b"></span>
+  <span class="orb orb-c"></span>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◆</span>
+    <span class="brand-name">CourseRec<span class="accent">AI</span></span>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Recommendation modes">
+    <button class="tab active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
+    <button class="tab" data-tab="describe" role="tab" aria-selected="false">Describe It</button>
+    <button class="tab" data-tab="content" role="tab" aria-selected="false">Content-Based</button>
+    <button class="tab" data-tab="collaborative" role="tab" aria-selected="false">Collaborative</button>
+    <button class="tab" data-tab="hybrid" role="tab" aria-selected="false">Hybrid</button>
+  </nav>
+
+  <div class="status" id="apiStatus" title="API connection status">
+    <span class="dot"></span>
+    <span class="status-text">Checking API…</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <section class="panel active" id="panel-dashboard">
+    <div class="hero">
+      <h1>Find the right course, <span class="accent">instantly.</span></h1>
+      <p>Content-based similarity, collaborative filtering, and a hybrid blend — all served live from the FastAPI recommendation engine.</p>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-label">Rows</span>
+        <span class="stat-value">100,000</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Unique Courses</span>
+        <span class="stat-value">9,998</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Unique Learners</span>
+        <span class="stat-value">43,242</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Models Trained</span>
+        <span class="stat-value">5</span>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-head">
+        <h2>Rating-prediction model comparison</h2>
+        <span class="pill pill-muted">RMSE · lower is better</span>
+      </div>
+      <canvas id="modelChart" height="110"></canvas>
+      <p class="fine-print" id="chartNote">
+        Loading model comparison results…
+      </p>
+    </div>
+
+    <div class="card insight-card">
+      <div class="card-head">
+        <h2>Dataset finding</h2>
+        <span class="pill pill-warn">R² ≈ 0</span>
+      </div>
+      <p>
+        All 5 models land at essentially the same RMSE (~0.74) because <code>rating</code>
+        in this dataset carries no real learnable signal — a given <code>course_id</code>
+        maps to ~8 different course names on average, consistent with synthetic,
+        largely-independent fields. The pipeline and models are correct; the ceiling
+        here comes from the data, not the code.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== DESCRIBE IT (free-text search) ===================== -->
+  <section class="panel" id="panel-describe">
+    <div class="query-card">
+      <h2>Tell us what you're looking for</h2>
+      <p class="muted">Describe the kind of course you want in plain words — we'll match it against the course catalog.</p>
+
+      <form id="form-describe" class="query-form query-form-stacked">
+        <label class="label-full">
+          <span>What do you want to learn?</span>
+          <textarea id="describe-query" rows="3" placeholder="e.g. I want a beginner-friendly course to learn Python programming" required></textarea>
+        </label>
+
+        <div class="chip-row" id="describe-chips">
+          <span class="chip" data-query="I want to learn Python programming from scratch">Python</span>
+          <span class="chip" data-query="Advanced machine learning and AI course">Machine Learning</span>
+          <span class="chip" data-query="Cybersecurity and ethical hacking">Cybersecurity</span>
+          <span class="chip" data-query="Digital marketing and social media">Digital Marketing</span>
+          <span class="chip" data-query="Cloud computing essentials">Cloud Computing</span>
+          <span class="chip" data-query="Public speaking and communication skills">Public Speaking</span>
+        </div>
+
+        <div class="filter-row">
+          <label>
+            <span>Difficulty</span>
+            <select id="describe-difficulty">
+              <option value="">Any</option>
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </label>
+          <label>
+            <span>Max price ($): <b id="describe-price-val">Any</b></span>
+            <input type="range" id="describe-max-price" min="20" max="500" step="10" value="500">
+          </label>
+          <label class="label-range">
+            <span>Results: <b id="describe-topn-val">10</b></span>
+            <input type="range" id="describe-topn" min="1" max="20" value="10">
+          </label>
+        </div>
+
+        <button type="submit" class="btn-primary">
+          <span class="btn-label">Suggest Courses</span>
+          <span class="spinner" hidden></span>
+        </button>
+      </form>
+    </div>
+
+    <div class="results" id="describe-results"></div>
+  </section>
+
+  <!-- ===================== CONTENT-BASED ===================== -->
+  <section class="panel" id="panel-content">
+    <div class="query-card">
+      <h2>Content-Based Recommendations</h2>
+      <p class="muted">Find courses most similar to a given course — ranked by cosine similarity over name, instructor, difficulty, certification, and normalized numeric features.</p>
+
+      <form id="form-content" class="query-form">
+        <label>
+          <span>Course ID</span>
+          <input type="number" id="content-course-id" placeholder="e.g. 1" required min="1">
+        </label>
+        <label class="label-range">
+          <span>Results: <b id="content-topn-val">10</b></span>
+          <input type="range" id="content-topn" min="1" max="20" value="10">
+        </label>
+        <button type="submit" class="btn-primary">
+          <span class="btn-label">Get Recommendations</span>
+          <span class="spinner" hidden></span>
+        </button>
+        <button type="button" class="btn-ghost" id="content-random">Try random course</button>
+      </form>
+    </div>
+
+    <div class="results" id="content-results"></div>
+  </section>
+
+  <!-- ===================== COLLABORATIVE ===================== -->
+  <section class="panel" id="panel-collaborative">
+    <div class="query-card">
+      <h2>Collaborative Filtering</h2>
+      <p class="muted">Latent-factor predictions (TruncatedSVD over the user × course rating matrix) for a specific learner — courses they've already rated are excluded.</p>
+
+      <form id="form-collaborative" class="query-form">
+        <label>
+          <span>User ID</span>
+          <input type="number" id="cf-user-id" placeholder="e.g. 15796" required min="1">
+        </label>
+        <label class="label-range">
+          <span>Results: <b id="cf-topn-val">10</b></span>
+          <input type="range" id="cf-topn" min="1" max="20" value="10">
+        </label>
+        <button type="submit" class="btn-primary">
+          <span class="btn-label">Get Recommendations</span>
+          <span class="spinner" hidden></span>
+        </button>
+        <button type="button" class="btn-ghost" id="cf-random">Try random user</button>
+      </form>
+    </div>
+
+    <div class="results" id="collaborative-results"></div>
+  </section>
+
+  <!-- ===================== HYBRID ===================== -->
+  <section class="panel" id="panel-hybrid">
+    <div class="query-card">
+      <h2>Hybrid Recommendations</h2>
+      <p class="muted">Blends the learner's collaborative-filtering scores with content similarity to their most recent course — the best of both signals.</p>
+
+      <form id="form-hybrid" class="query-form">
+        <label>
+          <span>User ID</span>
+          <input type="number" id="hybrid-user-id" placeholder="e.g. 15796" required min="1">
+        </label>
+        <label class="label-range">
+          <span>Results: <b id="hybrid-topn-val">10</b></span>
+          <input type="range" id="hybrid-topn" min="1" max="20" value="10">
+        </label>
+        <button type="submit" class="btn-primary">
+          <span class="btn-label">Get Recommendations</span>
+          <span class="spinner" hidden></span>
+        </button>
+        <button type="button" class="btn-ghost" id="hybrid-random">Try random user</button>
+      </form>
+    </div>
+
+    <div class="results" id="hybrid-results"></div>
+  </section>
+
+</main>
+
+<footer>
+  <span>CourseRec AI · FastAPI + vanilla JS · <a href="/docs" target="_blank" rel="noopener">API docs</a></span>
+  <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">🌙</button>
+</footer>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
