@@ -66,6 +66,10 @@ Anuj_project/
 │   ├── plots/                       # EDA charts (PNG)
 │   ├── metrics/                     # summary stats, model comparison, best model info
 │   └── models/                      # trained models + recommenders (joblib)
+├── notebooks/                        # interactive, already-executed companions to src/
+│   ├── 01_eda.ipynb
+│   ├── 02_model_training.ipynb
+│   └── 03_recommenders.ipynb
 ├── main.py                          # pipeline entry point (--eda/--train/--recommend/--all)
 ├── app.py                           # FastAPI service, run with `python app.py`
 ├── requirements.txt
@@ -251,13 +255,20 @@ curl "http://127.0.0.1:8000/recommend/content/999999"
 # → 404 {"detail": "course_id 999999 not found"}
 ```
 
-## 9. Outputs reference
+## 9. Notebooks (`notebooks/`)
+
+Interactive, already-executed companions to the `src/` pipeline — see
+[notebooks/README.md](notebooks/README.md) for details. Covers the same EDA,
+model comparison, and recommender demos as the scripts, with markdown
+commentary and inline charts.
+
+## 10. Outputs reference
 
 - `outputs/plots/` — `rating_distribution.png`, `correlation_heatmap.png`, `rating_by_difficulty.png`, `enrollment_vs_price.png`
 - `outputs/metrics/` — `summary_stats.csv`, `model_comparison.csv`, `best_model.json`
 - `outputs/models/` — `best_rating_model.joblib`, `scaler.joblib`, `label_encoders.joblib`, `feature_cols.joblib`, `content_model.joblib`, `cf_model.joblib`, `hybrid_model.joblib`
 
-## 10. Possible next steps
+## 11. Possible next steps
 
 - Persist all 5 trained models individually (not just the winner) if you
   want to load/compare any of them later rather than just the champion.
