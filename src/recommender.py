@@ -25,14 +25,7 @@ class ContentBasedRecommender:
 
     def __init__(self, df: pd.DataFrame):
         self.profile = build_course_profile(df)
-        soup = (
-            self.profile["course_name"] + " "
-            + self.profile["instructor"] + " "
-            + self.profile["difficulty_level"] + " "
-            + self.profile["certification_offered"]
-        )
-        self.tfidf = TfidfVectorizer(stop_words="english")
-        self.text_matrix = self.tfidf.fit_transform(soup)
+        self._initialize_text_search()
 
         numeric_cols = ["course_duration_hours", "course_price", "avg_feedback_score"]
         scaler = MinMaxScaler()
@@ -43,6 +36,23 @@ class ContentBasedRecommender:
         self.course_index = pd.Series(
             self.profile.index.values, index=self.profile["course_id"]
         )
+
+    def _initialize_text_search(self) -> None:
+        """Build the text-search state from the persisted course profile.
+
+        Older saved models predate the text-search endpoint and therefore do
+        not contain ``tfidf`` or ``text_matrix`` after being unpickled.
+        Keeping this initialization separate lets those models serve search
+        requests without requiring an immediate retrain.
+        """
+        soup = (
+            self.profile["course_name"] + " "
+            + self.profile["instructor"] + " "
+            + self.profile["difficulty_level"] + " "
+            + self.profile["certification_offered"]
+        )
+        self.tfidf = TfidfVectorizer(stop_words="english")
+        self.text_matrix = self.tfidf.fit_transform(soup)
 
     def similar_courses(self, course_id: int, top_n: int = 10) -> pd.DataFrame:
         if course_id not in self.course_index:
@@ -71,6 +81,9 @@ class ContentBasedRecommender:
         query = (query or "").strip()
         if not query:
             raise ValueError("query must not be empty")
+
+        if not hasattr(self, "tfidf") or not hasattr(self, "text_matrix"):
+            self._initialize_text_search()
 
         query_vec = self.tfidf.transform([query])
         scores = cosine_similarity(query_vec, self.text_matrix).ravel()
