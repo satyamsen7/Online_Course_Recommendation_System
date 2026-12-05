@@ -80,6 +80,7 @@ Anuj_project/
 ## 5. Setup
 
 ```powershell
+python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -95,6 +96,9 @@ python main.py --all        # EDA + model training + recommender build (default 
 python main.py --eda        # just EDA → outputs/plots, outputs/metrics
 python main.py --train      # just the 5 rating-prediction models → outputs/models, outputs/metrics
 python main.py --recommend  # just builds & saves the 3 recommenders → outputs/models
+
+# For server run 
+python app.py
 ```
 
 ### 6.1 `src/data_prep.py`
